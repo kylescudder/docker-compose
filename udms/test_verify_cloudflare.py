@@ -30,9 +30,19 @@ class PublicBoundaryTests(unittest.TestCase):
             self.assertFalse(request.has_header('Cookie'))
             return result['passed']
 
-    def test_public_html(self):
-        self.assertTrue(self.check('/', b'<html>Listarr</html>', content_type='text/html'))
-        self.assertFalse(self.check('/', b'', content_type='text/html'))
+    def test_pages_require_local_sign_in_redirect(self):
+        for location, passed in [('/auth/sign-in?redirectTo=%2F', True),
+                                 ('https://evil.example/auth/sign-in', False)]:
+            with patch.object(verify.urllib.request, 'build_opener') as opener:
+                response = Response(b'', 302)
+                response.headers['Location'] = location
+                opener.return_value.open.return_value = response
+                self.assertEqual(verify.check_app_gate(
+                    'listarr.thescudders.org', '/', '/auth/sign-in')['passed'], passed)
+        with patch.object(verify.urllib.request, 'build_opener') as opener:
+            opener.return_value.open.return_value = Response(b'<html>Directory</html>', 200, 'text/html')
+            self.assertFalse(verify.check_app_gate(
+                'listarr.thescudders.org', '/', '/auth/sign-in')['passed'])
 
     def test_health_requires_ok_and_revision(self):
         self.assertTrue(self.check('/api/health', b'{"ok":true,"revision":"abc"}'))

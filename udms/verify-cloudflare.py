@@ -26,12 +26,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 # Sortarr is behind Access while Kyle is its only user; when it leaves Access, add:
 #   'sortarr.thescudders.org': {'/': '/auth/sign-in', '/api/library': 401}
 APP_GATED = {
+    'listarr.thescudders.org': {'/': '/auth/sign-in', '/profile': '/auth/sign-in', '/api/search': 401},
     # Trackarr shows every Emby user's history, so only allowlisted members may
     # read it: Better Auth guards every page and API route.
     'trackarr.thescudders.org': {'/': '/auth/sign-in', '/api/activity': 401},
 }
 
-# Intentionally public browsing/export; direct writes require app authorization.
+# Sessionless machine endpoints. App pages and browsing APIs remain gated.
 PUBLIC_APPS = {'listarr.thescudders.org'}
 
 
@@ -78,7 +79,8 @@ def check_app_gate(hostname, path, expected):
             location = urllib.parse.urlparse(response.headers.get('Location', ''))
             result.update(status=response.code, redirect_path=location.path)
             result['passed'] = (response.code == expected if isinstance(expected, int)
-                                else response.code in (302, 303, 307) and location.path == expected)
+                                else response.code in (302, 303, 307) and location.path == expected
+                                  and (not location.netloc or (location.scheme == 'https' and location.hostname == hostname)))
     except Exception as exc:
         result.update(passed=False, error=type(exc).__name__)
     return result
@@ -158,6 +160,8 @@ def main():
     for host in PUBLIC_APPS:
         for path, expected in [('/', None), ('/api/health', None),
                                ('/api/feed?ids=438631', [{'id': 438631}])]:
+            if path == '/' and host in APP_GATED:
+                continue
             result = check_public_app(host, path, expected)
             print(('PASS' if result['passed'] else 'FAIL') + ' ' + host + path + ' (public app)')
             results.append(result)
