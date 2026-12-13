@@ -47,3 +47,4 @@ include:
   - compose/$HOSTNAME/rreading-glasses.yml
   - compose/$HOSTNAME/sortarr.yml
   - compose/$HOSTNAME/listarr.yml
+  - compose/$HOSTNAME/trackarr.yml

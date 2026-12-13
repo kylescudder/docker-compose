@@ -1,4 +1,4 @@
-"""Offline checks for Listarr's public boundary; never contact deployed services."""
+"""Offline checks for Listarr's public boundary and Trackarr's sign-in gate; never contact deployed services."""
 import importlib.util
 import io
 import json
@@ -62,6 +62,37 @@ class PublicBoundaryTests(unittest.TestCase):
             opener.return_value.open.side_effect = urllib.error.URLError('offline')
             self.assertFalse(verify.check_public_app(
                 'listarr.thescudders.org', '/api/health', None)['passed'])
+
+
+class AppGateTests(unittest.TestCase):
+    def gate(self, path, expected, status, location=''):
+        with patch.object(verify.urllib.request, 'build_opener') as opener:
+            opener.return_value.open.side_effect = urllib.error.HTTPError(
+                'https://trackarr.thescudders.org' + path, status, 'Status',
+                {'Location': location}, io.BytesIO(b''))
+            return verify.check_app_gate('trackarr.thescudders.org', path, expected)['passed']
+
+    def test_trackarr_is_gated_by_its_own_sign_in(self):
+        self.assertEqual(verify.APP_GATED['trackarr.thescudders.org'],
+                         {'/': '/auth/sign-in', '/api/activity': 401})
+        self.assertNotIn('trackarr.thescudders.org', verify.PUBLIC_APPS)
+        ingress = json.loads(Path(__file__).with_name('cloudflare').joinpath('ingress.json').read_text())
+        self.assertIn({'hostname': 'trackarr.thescudders.org', 'service': 'http://trackarr:3212'},
+                      ingress['ingress'])
+
+    def test_sign_in_redirect_passes(self):
+        self.assertTrue(self.gate('/', '/auth/sign-in', 302, '/auth/sign-in?redirectTo=%2F'))
+
+    def test_access_redirect_or_open_page_fails(self):
+        self.assertFalse(self.gate('/', '/auth/sign-in', 302,
+                                   'https://kylescudder.cloudflareaccess.com/cdn-cgi/access/login/x'))
+        with patch.object(verify.urllib.request, 'build_opener') as opener:
+            opener.return_value.open.return_value = Response(b'<html></html>', 200, 'text/html')
+            self.assertFalse(verify.check_app_gate('trackarr.thescudders.org', '/', '/auth/sign-in')['passed'])
+
+    def test_api_must_refuse_signed_out_requests(self):
+        self.assertTrue(self.gate('/api/activity', 401, 401))
+        self.assertFalse(self.gate('/api/activity', 401, 502))
 
 
 if __name__ == '__main__':
