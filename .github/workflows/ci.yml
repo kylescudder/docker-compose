@@ -1,0 +1,29 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate every Compose stack
+        run: |
+          for stack in ai dns homebridge udms; do
+            echo "::group::$stack"
+            HOSTNAME="$stack" docker compose --project-directory "$stack" \
+              --env-file .github/ci.env -f "$stack/docker-compose.yml" config --quiet
+            echo "::endgroup::"
+          done
+      - name: Check the Cloudflare tunnel routes parse
+        run: python3 -m json.tool udms/cloudflare/ingress.json > /dev/null
+      - name: Test the Cloudflare verifier
+        run: python3 -B -m unittest udms/test_verify_cloudflare.py
