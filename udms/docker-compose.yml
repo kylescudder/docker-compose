@@ -13,11 +13,14 @@ networks:
 ########################### VOLUMES
 volumes:
   media:
+    # Avoid SMB lease conflicts when seeding and playing different hardlinks.
+    # A new volume name applies the changed options without deleting the old volume.
+    name: udms_media_nolease
     driver: local
     driver_opts:
       type: cifs
       device: "//192.168.0.8/media"
-      o: "username=${SMB_USERNAME},password=${SMB_PASSWORD},vers=3.0,uid=501,gid=20,file_mode=0775,dir_mode=0775"
+      o: "username=${SMB_USERNAME},password=${SMB_PASSWORD},vers=3.0,uid=501,gid=20,file_mode=0775,dir_mode=0775,nolease"
 
 ########################### SERVICES
 include:

@@ -30,7 +30,7 @@ services:
       - SECRETS=0
       - POST=1 # Watchtower
       # Not always needed
-      - BUILD=0
+      - BUILD=1 # Portainer build-cache pruning
       - COMMIT=0
       - CONFIGS=0
       - CONTAINERS=1 # Traefik, Portainer, etc.
