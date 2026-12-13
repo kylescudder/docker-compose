@@ -45,10 +45,6 @@
       "service": "http://emby:8096"
     },
     {
-      "hostname": "watch.thescudders.org",
-      "service": "http://emby:8096"
-    },
-    {
       "hostname": "sortarr.thescudders.org",
       "service": "http://sortarr:3210"
     },

@@ -31,7 +31,6 @@ The public URLs are:
 - https://portainer.thescudders.org
 - https://dozzle.thescudders.org
 - https://emby.thescudders.org
-- https://watch.thescudders.org
 - https://sortarr.thescudders.org
 - https://trailarr.thescudders.org
 - https://listarr.thescudders.org
@@ -59,9 +58,9 @@ Portainer and Dozzle were joined to the `udms_default` network (Portainer's comp
 gained `default`) so the tunnel can reach `portainer:9000` and `dozzle:8080`. Portainer
 controls Docker on this machine, so keep its own login enabled behind Access.
 
-Both `watch.thescudders.org` and `emby.thescudders.org` reach Emby at `emby:8096`
-behind Access, so the Emby phone and TV apps
-cannot sign in through this hostname; use the browser, or a private network for the apps.
+`emby.thescudders.org` reaches Emby at `emby:8096` behind Access, so the Emby phone
+and TV apps cannot sign in through this hostname; use the browser, or a private network
+for the apps.
 Heavy video streaming through Cloudflare's proxy is against their terms.
 
 Sortarr (`compose/udms/sortarr.yml`) is behind Access like the rest while Kyle is its only
