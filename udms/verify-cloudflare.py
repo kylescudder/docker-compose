@@ -25,7 +25,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 # out, the page must redirect to the app's sign-in and the API must answer 401.
 # Sortarr is behind Access while Kyle is its only user; when it leaves Access, add:
 #   'sortarr.thescudders.org': {'/': '/auth/sign-in', '/api/library': 401}
-APP_GATED = {}
+APP_GATED = {
+    # Trackarr shows every Emby user's history, so only allowlisted members may
+    # read it: Better Auth guards every page and API route.
+    'trackarr.thescudders.org': {'/': '/auth/sign-in', '/api/activity': 401},
+}
 
 # Intentionally public browsing/export; direct writes require app authorization.
 PUBLIC_APPS = {'listarr.thescudders.org'}

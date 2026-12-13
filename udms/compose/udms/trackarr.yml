@@ -1,0 +1,63 @@
+services:
+  # Trackarr - clean Emby watch history (no trailers, extras or repeat lines)
+  # Source/configuration: https://github.com/kylescudder/trackarr
+  trackarr:
+    image: ghcr.io/kylescudder/trackarr:${TRACKARR_IMAGE_TAG:-main}
+    container_name: trackarr
+    restart: unless-stopped
+    # profiles: ["media", "arrs", "all"]
+    networks:
+      - default
+    # No published port: reached only through the forge-udms tunnel (trackarr:3212).
+    user: "501:20"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    cpus: 0.5
+    environment:
+      TZ: $TZ
+      NODE_ENV: production
+      APP_ORIGIN: https://trackarr.thescudders.org
+      BETTER_AUTH_URL: https://trackarr.thescudders.org
+      BETTER_AUTH_SECRET: ${TRACKARR_BETTER_AUTH_SECRET:-}
+      BREVO_API_KEY: ${TRACKARR_BREVO_API_KEY:-}
+      AUTH_EMAIL_FROM: trackarr@kylescudder.co.uk
+      AUTH_EMAIL_DAILY_LIMIT: "40"
+      AUTH_ALLOWED_EMAILS: ${TRACKARR_AUTH_ALLOWED_EMAILS:-}
+      DATABASE_URL: ${TRACKARR_DATABASE_URL:-}
+      EMBY_URL: http://emby:8096
+      EMBY_API_KEY: ${TRACKARR_EMBY_API_KEY:-}
+    depends_on:
+      emby:
+        condition: service_started
+      trackarr-migrate:
+        condition: service_completed_successfully
+
+  # One-shot: applies migrations with the owner role, then exits. The
+  # trackarr database and roles live on the existing sortarr-db service.
+  trackarr-migrate:
+    image: ghcr.io/kylescudder/trackarr:${TRACKARR_IMAGE_TAG:-main}
+    container_name: trackarr-migrate
+    restart: "no"
+    networks:
+      - default
+    command: ["bun", "server/migrate.ts"]
+    user: "501:20"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DATABASE_URL: ${TRACKARR_MIGRATE_DATABASE_URL:-}
+    depends_on:
+      sortarr-db:
+        condition: service_healthy

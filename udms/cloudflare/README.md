@@ -7,6 +7,12 @@ No router port forwarding is required. Keep Colima and the stack running on Forg
 Listarr is live at https://listarr.thescudders.org (published 16 November 2026).
 Its proxied CNAME and remotely managed tunnel route point to `http://listarr:3211`.
 See [Listarr configuration and rollout](../LISTARR.md).
+
+Trackarr (`compose/udms/trackarr.yml`) is routed to `http://trackarr:3212`. See
+[Trackarr configuration and rollout](../TRACKARR.md). Keep `trackarr.thescudders.org`
+outside the blanket Access application: Trackarr is its own gate. Better Auth
+sends every signed-out page to its sign-in and answers its API with 401, and only
+addresses on `TRACKARR_AUTH_ALLOWED_EMAILS` can sign in.
 Keep `listarr.thescudders.org` outside the blanket Access application: browsing
 and feed export are public, and direct Radarr creation uses optional Clerk with
 a server-side user allowlist. Its default feed origin is internal (`listarr:3211`)
@@ -29,6 +35,7 @@ The public URLs are:
 - https://sortarr.thescudders.org
 - https://trailarr.thescudders.org
 - https://listarr.thescudders.org
+- https://trackarr.thescudders.org
 
 Each hostname has a proxied CNAME to
 `b0a22ef6-b482-4a51-ac9b-b6506705085d.cfargotunnel.com`.
@@ -36,7 +43,7 @@ Each hostname has a proxied CNAME to
 returns 404 for unmatched hostnames.
 
 The `Forge UDMS arr stack` Access application
-(`8e0f7e0d-502a-4f61-8b18-95cf301894b2`) covers the fourteen hostnames other than Listarr with the existing
+(`8e0f7e0d-502a-4f61-8b18-95cf301894b2`) covers the fourteen hostnames other than Listarr and Trackarr with the existing
 `Kyle only` email allowlist and a 12-hour session. Sign in through Cloudflare
 Access first, then use each application's existing login where enabled.
 App URLs, app authentication, and existing integrations retain their settings.
@@ -114,7 +121,8 @@ python3 udms/verify-cloudflare.py
 
 This performs three live HTTPS assertions per Access host: the home page, an
 API path, and an invalid session cookie must all redirect to Cloudflare Access.
-Hosts listed in `APP_GATED` (none today) get the app's own sign-in gate checked instead.
+Hosts listed in `APP_GATED` (Trackarr today) get the app's own sign-in gate checked instead:
+signed out, `/` must redirect to `/auth/sign-in` and `/api/activity` must answer 401.
 Listarr is explicitly listed in `PUBLIC_APPS`; it must serve public HTML, health
 JSON and the exact anonymous `/api/feed?ids=438631` response. An Access redirect fails these
 public checks. For the other hosts, unexpected public access fails verification.
