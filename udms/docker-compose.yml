@@ -51,3 +51,4 @@ include:
   - compose/$HOSTNAME/sortarr.yml
   - compose/$HOSTNAME/listarr.yml
   - compose/$HOSTNAME/trackarr.yml
+  - compose/$HOSTNAME/postarr.yml

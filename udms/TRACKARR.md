@@ -68,16 +68,14 @@ Listarr's roles, and include the new database in the host PostgreSQL backups.
 That file does not provision the remotely managed tunnel. Publishing the route and
 its proxied CNAME (to the `forge-udms` tunnel) is a separate, authorized step.
 
-Do not add Trackarr to the blanket `Forge UDMS arr stack` Access application.
-Better Auth is its only gate:
+Trackarr has its own Access application, **Forge Trackarr** (Kyle only, 12-hour session),
+separate from the blanket `Forge UDMS arr stack` one. Signed out of Access, every page and
+API route redirects to Cloudflare, which `verify-cloudflare.py` checks. Behind it, Better
+Auth is the second gate:
 
 - signed out, every page redirects to `/auth/sign-in`;
 - every API route answers 401;
 - only verified addresses still on the allowlist may read anything.
-
-`verify-cloudflare.py` lists Trackarr in `APP_GATED` and checks exactly that.
-If it should also sit behind Access, add the hostname to that Access application
-and remove it from `APP_GATED`.
 
 ## Validation and authorized rollout
 
@@ -104,8 +102,8 @@ docker --context colima exec trackarr bun -e 'console.log(await (await fetch("ht
 
 Expect `trackarr-migrate` to exit 0, a healthy `trackarr` container, and
 `{"status":"ok","revision":"<commit>"}`. After the tunnel route and DNS are published,
-run `python3 udms/verify-cloudflare.py`. Trackarr's sign-in redirect and API 401
-must pass, and the other hosts' Access checks must be unchanged. Then sign in as an
+run `python3 udms/verify-cloudflare.py`. Trackarr's Access redirects
+must pass, and the other hosts' checks must be unchanged. Then sign in as an
 allowlisted member and check the timeline against Emby's own activity log: trailers
 and extras are gone, and what is playing shows at the top.
 
