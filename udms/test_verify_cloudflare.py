@@ -1,4 +1,4 @@
-"""Offline checks for Listarr's public boundary and Trackarr's sign-in gate; never contact deployed services."""
+"""Offline checks for Listarr's public boundary and sign-in gate, and the Access-gated apps; never contact deployed services."""
 import importlib.util
 import io
 import json
@@ -78,17 +78,18 @@ class AppGateTests(unittest.TestCase):
     def gate(self, path, expected, status, location=''):
         with patch.object(verify.urllib.request, 'build_opener') as opener:
             opener.return_value.open.side_effect = urllib.error.HTTPError(
-                'https://trackarr.thescudders.org' + path, status, 'Status',
+                'https://listarr.thescudders.org' + path, status, 'Status',
                 {'Location': location}, io.BytesIO(b''))
-            return verify.check_app_gate('trackarr.thescudders.org', path, expected)['passed']
+            return verify.check_app_gate('listarr.thescudders.org', path, expected)['passed']
 
-    def test_trackarr_is_gated_by_its_own_sign_in(self):
-        self.assertEqual(verify.APP_GATED['trackarr.thescudders.org'],
-                         {'/': '/auth/sign-in', '/api/activity': 401})
-        self.assertNotIn('trackarr.thescudders.org', verify.PUBLIC_APPS)
+    def test_trackarr_and_postarr_must_be_behind_access(self):
         ingress = json.loads(Path(__file__).with_name('cloudflare').joinpath('ingress.json').read_text())
-        self.assertIn({'hostname': 'trackarr.thescudders.org', 'service': 'http://trackarr:3212'},
-                      ingress['ingress'])
+        for hostname, service in [('trackarr.thescudders.org', 'http://trackarr:3212'),
+                                  ('postarr.thescudders.org', 'http://postarr:3228')]:
+            # Neither exempt list may name them, so main() demands an Access redirect.
+            self.assertNotIn(hostname, verify.APP_GATED)
+            self.assertNotIn(hostname, verify.PUBLIC_APPS)
+            self.assertIn({'hostname': hostname, 'service': service}, ingress['ingress'])
 
     def test_sign_in_redirect_passes(self):
         self.assertTrue(self.gate('/', '/auth/sign-in', 302, '/auth/sign-in?redirectTo=%2F'))
@@ -98,11 +99,11 @@ class AppGateTests(unittest.TestCase):
                                    'https://kylescudder.cloudflareaccess.com/cdn-cgi/access/login/x'))
         with patch.object(verify.urllib.request, 'build_opener') as opener:
             opener.return_value.open.return_value = Response(b'<html></html>', 200, 'text/html')
-            self.assertFalse(verify.check_app_gate('trackarr.thescudders.org', '/', '/auth/sign-in')['passed'])
+            self.assertFalse(verify.check_app_gate('listarr.thescudders.org', '/', '/auth/sign-in')['passed'])
 
     def test_api_must_refuse_signed_out_requests(self):
-        self.assertTrue(self.gate('/api/activity', 401, 401))
-        self.assertFalse(self.gate('/api/activity', 401, 502))
+        self.assertTrue(self.gate('/api/search', 401, 401))
+        self.assertFalse(self.gate('/api/search', 401, 502))
 
 
 if __name__ == '__main__':

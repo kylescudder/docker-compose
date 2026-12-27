@@ -1,0 +1,78 @@
+services:
+  # Postarr - portrait cinema display of what is playing in Emby
+  # Source/configuration: https://github.com/kylescudder/postarr
+  # Behind Cloudflare Access (Kyle only), then Better Auth (allowlisted members).
+  postarr:
+    image: ghcr.io/kylescudder/postarr:${POSTARR_IMAGE_TAG:-main}
+    container_name: postarr
+    restart: unless-stopped
+    # profiles: ["media", "arrs", "all"]
+    networks:
+      - default
+    # No published port: reached only through the forge-udms tunnel (postarr:3228).
+    user: "501:20"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    cpus: 0.5
+    volumes:
+      # connection.json: the Emby address, key and chosen screen, set in the app.
+      - $DOCKERDIR/appdata/postarr:/data
+    environment:
+      TZ: $TZ
+      NODE_ENV: production
+      APP_ORIGIN: https://postarr.thescudders.org
+      BETTER_AUTH_URL: https://postarr.thescudders.org
+      BETTER_AUTH_SECRET: ${POSTARR_BETTER_AUTH_SECRET:-}
+      BREVO_API_KEY: ${POSTARR_BREVO_API_KEY:-}
+      AUTH_EMAIL_FROM: postarr@kylescudder.co.uk
+      AUTH_EMAIL_DAILY_LIMIT: "40"
+      AUTH_ALLOWED_EMAILS: ${POSTARR_AUTH_ALLOWED_EMAILS:-}
+      DATABASE_URL: ${POSTARR_DATABASE_URL:-}
+      # Postarr checks the signed Access session itself and will not start without this.
+      CF_ACCESS_AUD: ${POSTARR_CF_ACCESS_AUD:-}
+    depends_on:
+      emby:
+        condition: service_started
+      postarr-migrate:
+        condition: service_completed_successfully
+    # Healthy means running and still refusing requests without an Access session.
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "const r = await fetch('http://127.0.0.1:3228/'); process.exit(r.status === 403 && (await r.text()) === 'Cloudflare Access required' ? 0 : 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # One-shot: applies migrations with the owner role, then exits. The
+  # postarr database and roles live on the existing sortarr-db service.
+  postarr-migrate:
+    image: ghcr.io/kylescudder/postarr:${POSTARR_IMAGE_TAG:-main}
+    container_name: postarr-migrate
+    restart: "no"
+    networks:
+      - default
+    command: ["bun", "server/migrate.ts"]
+    user: "501:20"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DATABASE_URL: ${POSTARR_MIGRATE_DATABASE_URL:-}
+    depends_on:
+      sortarr-db:
+        condition: service_healthy

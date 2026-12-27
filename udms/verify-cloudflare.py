@@ -27,9 +27,6 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 #   'sortarr.thescudders.org': {'/': '/auth/sign-in', '/api/library': 401}
 APP_GATED = {
     'listarr.thescudders.org': {'/': '/auth/sign-in', '/profile': '/auth/sign-in', '/api/search': 401},
-    # Trackarr shows every Emby user's history, so only allowlisted members may
-    # read it: Better Auth guards every page and API route.
-    'trackarr.thescudders.org': {'/': '/auth/sign-in', '/api/activity': 401},
 }
 
 # Sessionless machine endpoints. App pages and browsing APIs remain gated.
