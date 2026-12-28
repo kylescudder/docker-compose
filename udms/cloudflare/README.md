@@ -16,7 +16,8 @@ Auth admits only addresses on `TRACKARR_AUTH_ALLOWED_EMAILS`.
 Postarr (`compose/udms/postarr.yml`) is routed to `http://postarr:3228`. See
 [Postarr configuration and rollout](../POSTARR.md). It has its own Access application,
 **Forge Postarr**, with the `Kyle only` policy, and checks the signed Access session
-itself before its Better Auth sign-in (`POSTARR_AUTH_ALLOWED_EMAILS`).
+itself before its Better Auth sign-in (`POSTARR_AUTH_ALLOWED_EMAILS`). A second policy,
+**postarr-pi-display**, admits the Raspberry Pi's service token, which Postarr keeps view only.
 
 Keep `listarr.thescudders.org` outside the blanket Access application: browsing
 and feed export are public, and direct Radarr creation uses optional Clerk with

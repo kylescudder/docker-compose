@@ -19,6 +19,7 @@ commit credentials or print a fully rendered Compose configuration.
 ```dotenv
 POSTARR_IMAGE_TAG=main
 POSTARR_CF_ACCESS_AUD=<audience of the Forge Postarr Access application>
+POSTARR_CF_ACCESS_DISPLAY_CLIENT=<client ID of the Postarr display service token>
 POSTARR_DB_OWNER_PASSWORD=<random>
 POSTARR_DB_RUNTIME_PASSWORD=<random>
 POSTARR_DATABASE_URL=postgresql://postarr_runtime:<runtime password>@sortarr-db:5432/postarr
@@ -55,6 +56,13 @@ schema CREATE or migration-journal access, and at most 8 connections.
 for this exact audience on every request. Anything that skips Access, including a
 direct request on the Docker network, gets 403. If the Access application is recreated,
 update `POSTARR_CF_ACCESS_AUD`.
+
+The Raspberry Pi can't complete a sign-in, so it uses the **postarr-pi-display** service
+token, admitted to this application only by the `postarr-pi-display` Service Auth policy.
+Postarr matches the token's client ID to `POSTARR_CF_ACCESS_DISPLAY_CLIENT` and lets it
+read the display and nothing else: no settings, sign-in, profiles or changes. The client
+secret is kept only on the Pi. To cut the Pi off, delete the token in Cloudflare or clear
+the variable and restart Postarr. To replace a lost Pi, delete the token and make a new one.
 
 ## Update and rollback
 
