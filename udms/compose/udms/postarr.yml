@@ -37,6 +37,9 @@ services:
       DATABASE_URL: ${POSTARR_DATABASE_URL:-}
       # Postarr checks the signed Access session itself and will not start without this.
       CF_ACCESS_AUD: ${POSTARR_CF_ACCESS_AUD:-}
+      # Client ID of the one Access service token that may view the display
+      # (the Raspberry Pi). Blank means no unattended display is let in.
+      CF_ACCESS_DISPLAY_CLIENT: ${POSTARR_CF_ACCESS_DISPLAY_CLIENT:-}
     depends_on:
       emby:
         condition: service_started
