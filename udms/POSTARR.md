@@ -57,8 +57,8 @@ for this exact audience on every request. Anything that skips Access, including 
 direct request on the Docker network, gets 403. If the Access application is recreated,
 update `POSTARR_CF_ACCESS_AUD`.
 
-The Raspberry Pi can't complete a sign-in, so it uses the **Postarr display** service
-token, admitted to this application only by the `Postarr display` Service Auth policy.
+The Raspberry Pi can't complete a sign-in, so it uses the **postarr-pi-display** service
+token, admitted to this application only by the `postarr-pi-display` Service Auth policy.
 Postarr matches the token's client ID to `POSTARR_CF_ACCESS_DISPLAY_CLIENT` and lets it
 read the display and nothing else: no settings, sign-in, profiles or changes. The client
 secret is kept only on the Pi. To cut the Pi off, delete the token in Cloudflare or clear
